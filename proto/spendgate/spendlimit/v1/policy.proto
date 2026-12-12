@@ -1,0 +1,17 @@
+syntax = "proto3";
+package spendgate.spendlimit.v1;
+
+import "cosmos/base/v1beta1/coin.proto";
+import "gogoproto/gogo.proto";
+
+option go_package = "spendgate/x/spendlimit/types";
+
+// Policy defines the Policy message.
+message Policy {
+  cosmos.base.v1beta1.Coin per_tx_cap = 1 [(gogoproto.nullable) = false];
+  cosmos.base.v1beta1.Coin daily_cap = 2 [(gogoproto.nullable) = false];
+  repeated string allowlist = 3;
+  uint64 expires_at = 4;
+  cosmos.base.v1beta1.Coin spent_today = 5 [(gogoproto.nullable) = false];
+  uint64 day = 6;
+}

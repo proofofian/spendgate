@@ -1,0 +1,68 @@
+syntax = "proto3";
+
+package spendgate.spendlimit.v1;
+
+import "amino/amino.proto";
+import "cosmos/base/query/v1beta1/pagination.proto";
+import "cosmos/base/v1beta1/coin.proto";
+import "gogoproto/gogo.proto";
+import "google/api/annotations.proto";
+import "spendgate/spendlimit/v1/params.proto";
+
+option go_package = "spendgate/x/spendlimit/types";
+
+// Query defines the gRPC querier service.
+service Query {
+  // Parameters queries the parameters of the module.
+  rpc Params(QueryParamsRequest) returns (QueryParamsResponse) {
+    option (google.api.http).get = "/spendgate/spendlimit/v1/params";
+  }
+
+  // Policy Queries a list of Policy items.
+  rpc Policy(QueryPolicyRequest) returns (QueryPolicyResponse) {
+    option (google.api.http).get = "/spendgate/spendlimit/v1/policy/{owner}/{agent}";
+  }
+
+  // Remaining Queries a list of Remaining items.
+  rpc Remaining(QueryRemainingRequest) returns (QueryRemainingResponse) {
+    option (google.api.http).get = "/spendgate/spendlimit/v1/remaining/{owner}/{agent}";
+  }
+}
+// QueryParamsRequest is request type for the Query/Params RPC method.
+message QueryParamsRequest {}
+
+// QueryParamsResponse is response type for the Query/Params RPC method.
+message QueryParamsResponse {
+  // params holds all the parameters of this module.
+  Params params = 1 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+}
+
+// QueryPolicyRequest defines the QueryPolicyRequest message.
+message QueryPolicyRequest {
+  string owner = 1;
+  string agent = 2;
+}
+
+// QueryPolicyResponse defines the QueryPolicyResponse message.
+message QueryPolicyResponse {
+  cosmos.base.v1beta1.Coin per_tx_cap = 1 [(gogoproto.nullable) = false];
+  cosmos.base.v1beta1.Coin daily_cap = 2 [(gogoproto.nullable) = false];
+  repeated string allowlist = 3;
+  uint64 expires_at = 4;
+  cosmos.base.v1beta1.Coin spent_today = 5 [(gogoproto.nullable) = false];
+  uint64 day = 6;
+}
+
+// QueryRemainingRequest defines the QueryRemainingRequest message.
+message QueryRemainingRequest {
+  string owner = 1;
+  string agent = 2;
+}
+
+// QueryRemainingResponse defines the QueryRemainingResponse message.
+message QueryRemainingResponse {
+  cosmos.base.v1beta1.Coin amount = 1 [(gogoproto.nullable) = false];
+}
