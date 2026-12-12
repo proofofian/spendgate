@@ -19,6 +19,8 @@ type AuthKeeper interface {
 type BankKeeper interface {
 	SpendableCoins(context.Context, sdk.AccAddress) sdk.Coins
 	SendCoins(ctx context.Context, fromAddr, toAddr sdk.AccAddress, amt sdk.Coins) error
+	// BlockedAddr reports whether an address may not receive funds (module accounts).
+	BlockedAddr(addr sdk.AccAddress) bool
 }
 
 // ParamSubspace defines the expected Subspace interface for parameters.

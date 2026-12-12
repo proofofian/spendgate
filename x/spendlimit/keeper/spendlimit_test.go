@@ -24,10 +24,13 @@ import (
 	"spendgate/x/spendlimit/types"
 )
 
-// fakeBank is an in-memory bank keeper: balances by address bytes.
+// fakeBank is an in-memory bank keeper: balances and blocked flags by address bytes.
 type fakeBank struct {
 	balances map[string]sdk.Coins
+	blocked  map[string]bool
 }
+
+func (b *fakeBank) BlockedAddr(addr sdk.AccAddress) bool { return b.blocked[string(addr)] }
 
 func (b *fakeBank) SpendableCoins(_ context.Context, addr sdk.AccAddress) sdk.Coins {
 	return b.balances[string(addr)]
@@ -66,7 +69,7 @@ func newSL(t *testing.T) *slFixture {
 	codec := addresscodec.NewBech32Codec("spend")
 	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
 	ctx := testutil.DefaultContextWithDB(t, storeKey, storetypes.NewTransientStoreKey("transient_test")).Ctx
-	bank := &fakeBank{balances: map[string]sdk.Coins{}}
+	bank := &fakeBank{balances: map[string]sdk.Coins{}, blocked: map[string]bool{}}
 	k := keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, codec,
 		authtypes.NewModuleAddress(types.GovModuleName), bank)
 	require.NoError(t, k.Params.Set(ctx, types.DefaultParams()))
@@ -364,6 +367,62 @@ func TestSpendOwnerBalanceTooLowRecordsNothing(t *testing.T) {
 	require.Equal(t, int64(0), f.balance(f.shop))
 	require.Equal(t, int64(2500), f.remaining(t), "spent_today unchanged after failed send")
 	require.False(t, hasEvent(f.ctx, types.EventTypeSpendAllowed))
+}
+
+// ---------- Blocked recipients ----------
+
+func (f *slFixture) block(a string) {
+	bz, _ := f.codec.StringToBytes(a)
+	f.bank.blocked[string(bz)] = true
+}
+
+func TestSetPolicyRejectsBlockedModuleAccount(t *testing.T) {
+	f := newSL(t)
+	dist, err := f.codec.BytesToString(authtypes.NewModuleAddress("distribution"))
+	require.NoError(t, err)
+	f.block(dist)
+	_, err = f.msg.SetPolicy(f.ctx, &types.MsgSetPolicy{Creator: f.owner, Agent: f.agent,
+		PerTxCap: stake(1000), DailyCap: stake(2500), Allowlist: []string{f.shop, dist}})
+	require.ErrorIs(t, err, types.ErrBlockedRecipient)
+	has, _ := f.k.Policies.Has(f.ctx, collectionsKey(f.owner, f.agent))
+	require.False(t, has, "nothing stored when an allowlist entry is blocked")
+}
+
+func TestSpendToBlockedRecipientRecordsNothing(t *testing.T) {
+	f := newSL(t)
+	f.setPolicy(t)
+	f.block(f.shop) // shop becomes blocked after the policy was set
+	require.ErrorIs(t, f.spend(f.shop, stake(500)), types.ErrBlockedRecipient)
+	require.Equal(t, int64(100_000), f.balance(f.owner))
+	require.Equal(t, int64(0), f.balance(f.shop))
+	require.Equal(t, int64(2500), f.remaining(t), "spent_today unchanged")
+	require.False(t, hasEvent(f.ctx, types.EventTypeSpendAllowed))
+}
+
+// ---------- Genesis ----------
+
+func TestGenesisPolicyRoundTrip(t *testing.T) {
+	f := newSL(t)
+	f.setPolicy(t)
+	require.NoError(t, f.spend(f.shop, stake(700)))
+	_, err := f.msg.SetPolicy(f.ctx, &types.MsgSetPolicy{Creator: f.owner2, Agent: f.agent,
+		PerTxCap: stake(10), DailyCap: stake(50), Allowlist: []string{f.bob, f.shop}, ExpiresAt: 0})
+	require.NoError(t, err)
+
+	exported, err := f.k.ExportGenesis(f.ctx)
+	require.NoError(t, err)
+	require.Len(t, exported.Policies, 2)
+
+	g := newSL(t)
+	require.NoError(t, g.k.InitGenesis(g.ctx, *exported))
+	again, err := g.k.ExportGenesis(g.ctx)
+	require.NoError(t, err)
+	require.Equal(t, exported.Policies, again.Policies, "export, import, export gives the same policies")
+
+	p, err := g.k.Policies.Get(g.ctx, collectionsKey(f.owner, f.agent))
+	require.NoError(t, err)
+	require.Equal(t, stake(700), p.SpentToday, "spent_today survives the round trip")
+	require.Equal(t, []string{f.shop}, p.Allowlist)
 }
 
 func TestQueriesWithoutPolicy(t *testing.T) {

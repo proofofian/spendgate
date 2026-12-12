@@ -10,6 +10,10 @@ Compared with the Cosmos SDK authz SendAuthorization, which gives a single total
 
 Every rule is checked before any funds move. If the bank transfer itself fails, for example because the owner's balance is too low, nothing is recorded.
 
+Blocked addresses, such as module accounts, can't be put on an allowlist and can't be paid through a policy.
+
+Policies are saved in genesis export and loaded again on import.
+
 Demo commands, with ALICE, AGENT and SHOP set to the accounts' addresses and EXPIRES set to a unix time in the future:
 
     ./spendgated tx spendlimit set-policy $AGENT 1000stake 2500stake $SHOP $EXPIRES --from alice --chain-id spendgate-local --keyring-backend test --home $H

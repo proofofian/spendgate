@@ -77,9 +77,12 @@ func (k Keeper) SetPolicy(ctx context.Context, owner, agent string, perTxCap, da
 	}
 	clean := make([]string, 0, len(allowlist))
 	for _, a := range allowlist {
-		c, _, err := k.canonicalAddress(a, "allowlist entry")
+		c, bz, err := k.canonicalAddress(a, "allowlist entry")
 		if err != nil {
 			return errorsmod.Wrap(types.ErrInvalidPolicy, err.Error())
+		}
+		if k.bankKeeper.BlockedAddr(bz) {
+			return errorsmod.Wrapf(types.ErrBlockedRecipient, "allowlist entry %s", c)
 		}
 		clean = append(clean, c)
 	}
@@ -215,6 +218,10 @@ func (k Keeper) Spend(ctx context.Context, agent, owner, recipient string, amoun
 	}
 	if !allowed {
 		return errorsmod.Wrapf(types.ErrNotAllowlisted, "%s", recipient)
+	}
+	// Second check: an address can become blocked after the policy was set.
+	if k.bankKeeper.BlockedAddr(recipientAddr) {
+		return errorsmod.Wrapf(types.ErrBlockedRecipient, "%s", recipient)
 	}
 	if amount.Denom != p.PerTxCap.Denom {
 		return errorsmod.Wrapf(types.ErrWrongDenom, "policy uses %s, got %s", p.PerTxCap.Denom, amount.Denom)
