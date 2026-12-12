@@ -1,49 +1,33 @@
 # spendgate
-**spendgate** is a blockchain built using Cosmos SDK and Tendermint and created with [Ignite CLI](https://ignite.com/cli).
 
-## Get started
+A local Cosmos SDK chain (Cosmos SDK v0.55.0, address prefix `spend`) built to hold an on-chain spending-limits module for AI agents: an owner grants an agent a per-payment cap, a daily cap that resets at 00:00 UTC and a recipient allowlist, and the chain enforces them on every payment.
 
-```
-ignite cosmos chain serve
-```
+This version is the base chain. The spendlimit module is the next step.
 
-`serve` command installs dependencies, builds, initializes, and starts your blockchain in development.
+## Build
 
-### Configure
+    go build -ldflags "-X github.com/cosmos/cosmos-sdk/version.Name=spendgate -X github.com/cosmos/cosmos-sdk/version.AppName=spendgated -X github.com/cosmos/cosmos-sdk/version.Version=0.1.0" -o spendgated ./cmd/spendgated
 
-Your blockchain in development can be configured with `config.yml`. To learn more, see the [Ignite CLI docs](https://docs.ignite.com).
+## Run a local node
 
-### Web Frontend
+    H=./node-home
+    ./spendgated init node --chain-id spendgate-local --home $H
+    ./spendgated keys add alice --keyring-backend test --home $H
+    ./spendgated genesis add-genesis-account alice 100000000stake --keyring-backend test --home $H
+    ./spendgated genesis gentx alice 50000000stake --chain-id spendgate-local --keyring-backend test --home $H
+    ./spendgated genesis collect-gentxs --home $H
+    ./spendgated start --home $H --minimum-gas-prices 0stake
 
-Additionally, Ignite CLI offers a frontend scaffolding feature (based on Vue) to help you quickly build a web frontend for your blockchain:
+The test keyring stores keys unencrypted. Use it only on a local chain.
 
-Use: `ignite cosmos scaffold vue`
-This command can be run within your scaffolded blockchain project.
+## Changes to the Ignite scaffold
 
+Scaffolded with Ignite v30.0.0-rc.2. The template's unpinned tools no longer resolve, so buf and quic-go are pinned, golangci-lint is removed, and unused imports were cleaned with goimports. PINNED.md lists each change and the error it fixes. The chain is run with spendgated directly, not with `ignite chain serve`.
 
-For more information see the [monorepo for Ignite front-end development](https://github.com/ignite/web).
+## Status
 
-## Release
-To release a new version of your blockchain, create and push a new tag with `v` prefix. A new draft release with the configured targets will be created.
+Local prototype, local chains only. Not audited.
 
-```
-git tag v0.1
-git push origin v0.1
-```
+## Author
 
-After a draft release is created, make your final changes from the release page and publish it.
-
-### Install
-To install the latest version of your blockchain node's binary, execute the following command on your machine:
-
-```
-curl https://get.ignite.com/username/spendgate@latest! | sudo bash
-```
-`username/spendgate` should match the `username` and `repo_name` of the Github repository to which the source code was pushed. Learn more about [the install process](https://github.com/ignite/installer).
-
-## Learn more
-
-- [Ignite CLI](https://ignite.com/cli)
-- [Tutorials](https://docs.ignite.com/guide)
-- [Ignite CLI docs](https://docs.ignite.com)
-- [Cosmos SDK docs](https://docs.cosmos.network)
+Ian Staley. MIT License.
