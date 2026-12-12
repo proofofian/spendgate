@@ -209,6 +209,26 @@ The demo ran the policy above through every rule:
 
 The shop ended with 2000stake, all of it from Alice's account.
 
+## What a web version could look like
+
+These are concept mockups of a block explorer and an owner console for spendgate. The repo has no web front end; the chain runs from the command line. Policy amounts, error codes, reasons and addresses come from the local demo above. Block heights, hashes and times are illustrative.
+
+Explorer: the demo's transactions, with each refused spend's code and reason.
+
+<img src="docs/ui-explorer.png" alt="Concept mockup: block explorer listing the demo transactions, two paid spends and four refused" width="820">
+
+A refused spend: every policy check in the order the module runs them, and the one that failed.
+
+<img src="docs/ui-tx.png" alt="Concept mockup: transaction refused with code 1107, over the daily cap, with 500stake left today" width="820">
+
+Owner console: today's remaining budget, the rules, the agent's recent spends, and editing or revoking the policy.
+
+<img src="docs/ui-policy.png" alt="Concept mockup: owner console showing 500 of 2500 stake left today for the shopping agent" width="820">
+
+Module page: the messages, queries, events and error codes of x/spendlimit.
+
+<img src="docs/ui-module.png" alt="Concept mockup: spendlimit module page with messages, queries, events and error codes 1101 to 1110" width="820">
+
 ## Tests
 
 ```bash
