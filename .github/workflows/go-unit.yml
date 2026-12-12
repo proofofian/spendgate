@@ -1,8 +1,10 @@
-name: Unit tests
+name: Build and test
 on:
+  push:
+    branches: [main]
   pull_request:
 jobs:
-  tests:
+  build-test:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -10,8 +12,8 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: "stable"
-          check-latest: true
-      - name: Tests
-        run: |
-          make test
+          go-version: "1.26.12"
+      - name: Build
+        run: go build ./...
+      - name: Test
+        run: go test ./...

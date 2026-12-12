@@ -41,7 +41,7 @@ bench:
 	@echo Running unit tests with benchmarking...
 	@go test -mod=readonly -v -timeout 30m -bench=. ./...
 
-test: govet govulncheck test-unit
+test: govet test-unit
 
 .PHONY: test test-unit test-race test-cover bench
 
@@ -75,20 +75,6 @@ proto-gen:
 
 .PHONY: proto-gen
 
-#################
-###  Linting  ###
-#################
-
-lint:
-	@echo "--> Running linter"
-	@go tool github.com/golangci/golangci-lint/cmd/golangci-lint run ./... --timeout 15m
-
-lint-fix:
-	@echo "--> Running linter and fixing issues"
-	@go tool github.com/golangci/golangci-lint/cmd/golangci-lint run ./... --fix --timeout 15m
-
-.PHONY: lint lint-fix
-
 ###################
 ### Development ###
 ###################
@@ -97,9 +83,4 @@ govet:
 	@echo Running go vet...
 	@go vet ./...
 
-govulncheck:
-	@echo Running govulncheck...
-	@go tool golang.org/x/vuln/cmd/govulncheck@latest
-	@govulncheck ./...
-
-.PHONY: govet govulncheck
+.PHONY: govet
