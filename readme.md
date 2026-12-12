@@ -215,13 +215,13 @@ The shop ended with 2000stake, all of it from Alice's account.
 go test ./...
 ```
 
-The keeper tests cover each policy rule at its exact boundary: the per-payment cap, the daily cap, the denom check, the allowlist, blocked recipients, expiry at the exact second, and the rollover from 23:59:59 to 00:00:00 UTC. They also cover revoking a policy, an agent with no policy for that owner, an owner whose balance is too low (nothing is recorded), and policies surviving a genesis export and import.
+The keeper tests cover each policy rule at its exact boundary: the per-payment cap, the daily cap, the denom check, the allowlist, blocked recipients, expiry at the exact second, and the rollover from 23:59:59 to 00:00:00 UTC. They also cover revoking a policy, an agent with no policy for that owner, an owner whose balance is too low (nothing is recorded), and policies surviving a genesis export and import. Policy setup is tested too: each SetPolicy rule on caps, denoms, allowlist entries (including blocked addresses), expiry and the agent address, and genesis validation of addresses, caps, denoms and duplicate owner and agent pairs.
 
 CI runs `go build ./...` and `go test ./...` on every push to main.
 
 ## Design choices
 
-- **Fixed UTC days, not a rolling 24 hours.** The daily cap resets when block time crosses 00:00 UTC. That is how most banks reset limits and it needs one stored total per policy. It also means an agent could spend the full cap at 23:59 and again at 00:00. A rolling window would stop that at the cost of more storage.
+- **Fixed UTC days, not a rolling 24 hours.** The daily cap resets when block time crosses 00:00 UTC. It needs only one stored total per policy. It also means an agent could spend the full cap at 23:59 and again at 00:00. A rolling window would stop that at the cost of more storage.
 - **Block time is the clock.** Expiry and the daily reset both use block time, which validators set. On a single local validator that is simply the machine's clock.
 - **One policy per owner and agent.** Setting a new policy replaces the old one and resets the day's total. An owner can give different agents different policies.
 - **Nothing moves unless every rule passes.** The spend total and the bank transfer are part of the same transaction, so a failed transfer records nothing.
